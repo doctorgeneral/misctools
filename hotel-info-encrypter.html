@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Encrypted Dataset Helper</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1c2430; --muted:#5b6675;
+    --accent:#1f6feb; --border:#dfe3e8; --err:#b3261e; --warn:#8a5a00; --ok:#1a7f37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:840px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 8px}
+  h2{font-size:16px;margin:0 0 12px}
+  .lead{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:10px}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+  input[type=text]{
+    width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;background:#fff;color:inherit
+  }
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  button{cursor:pointer;font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;
+    border:1px solid var(--accent);background:var(--accent);color:#fff;transition:filter .15s}
+  button:hover:not(:disabled){filter:brightness(1.07)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  button.secondary{background:#fff;color:var(--accent)}
+  button.small{padding:5px 11px;font-size:13px;border-radius:6px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .msg{font-size:14px;padding:8px 11px;border-radius:8px;margin-bottom:8px}
+  .msg.err{background:#fdecea;color:var(--err)}
+  .msg.warn{background:#fff4e5;color:var(--warn)}
+  .msg.ok{background:#e8f5ec;color:var(--ok)}
+  .hidden{display:none !important}
+  pre.out{
+    white-space:pre-wrap;word-break:break-all;background:#e0e0e0;color:#000;
+    padding:14px;border-radius:8px;margin:0 0 10px;
+    font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-x:auto
+  }
+  .out-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .out-head h3{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .block{margin-bottom:18px}
+  .block:last-child{margin-bottom:0}
+  .keybox{font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;background:#eef1f5;border:1px solid var(--border);
+    border-radius:8px;padding:9px 10px;word-break:break-all}
+  .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .note code{background:#eef1f5;padding:1px 4px;border-radius:4px;font-size:12px}
+  .side-by-side{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px 24px;
+  }
+  @media (max-width:640px){
+    .side-by-side{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Encrypted Dataset Helper</h1>
+  <p class="lead">
+    Fill in the dataset details, choose (or generate) a key, and this page produces the encrypted
+    <code>v1.</code> string to drop into <code>ENCRYPTED_DATASETS</code> in the generator, plus the
+    <code>#dataset=…&amp;key=…</code> URL fragment that unlocks it.
+  </p>
+
+  <div class="card">
+    <div class="side-by-side">
+      <div class="field">
+        <label for="datasetName">Dataset name</label>
+        <input type="text" id="datasetName" placeholder="e.g. main" spellcheck="false" autocomplete="off" />
+        <div class="hint">Used as the key in <code>ENCRYPTED_DATASETS</code> and as <code>#dataset=…</code>. Letters, digits, dots, underscores, hyphens.</div>
+      </div>
+
+      <div class="field">
+        <label for="datasetKey">Key</label>
+        <div class="row">
+          <input type="text" id="datasetKey" placeholder="Blank = auto-generate" spellcheck="false" autocomplete="off" style="flex:1;min-width:0" />
+          <button id="genKeyBtn" class="secondary" type="button">Generate</button>
+        </div>
+        <div class="hint">
+          32 hex characters = used directly as a 128-bit AES key. Any other text is hashed with SHA-256 and truncated to 128 bits (passphrase mode).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Report URLs</h2>
+
+    <div class="field">
+      <label for="orrUrl">Operational Revenue Reporting URL</label>
+      <input type="text" id="orrUrl" placeholder="https://…" spellcheck="false" autocomplete="off" />
+      <div class="hint">Maps to <code>orr_url</code>. Leave blank to omit.</div>
+    </div>
+
+    <div class="field">
+      <label for="hsUrl">Hotel Statistics URL</label>
+      <input type="text" id="hsUrl" placeholder="https://…" spellcheck="false" autocomplete="off" />
+      <div class="hint">Maps to <code>hs_url</code>. Leave blank to omit.</div>
+    </div>
+
+    <div class="field">
+      <label for="faUrl">Final Audit URL</label>
+      <input type="text" id="faUrl" placeholder="https://…" spellcheck="false" autocomplete="off" />
+      <div class="hint">Maps to <code>fa_url</code>. Leave blank to omit.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Email Recipients</h2>
+
+    <div class="field">
+      <label for="fullRecipients">Full report recipients</label>
+      <input type="text" id="fullRecipients" placeholder="a@example.com, b@example.com" spellcheck="false" autocomplete="off" />
+      <div class="hint">Maps to <code>fullrecipients</code>. Comma- or semicolon-separated. Leave blank to disable sending.</div>
+    </div>
+
+    <div class="field">
+      <label for="summaryRecipients">Summary recipients</label>
+      <input type="text" id="summaryRecipients" placeholder="a@example.com, b@example.com" spellcheck="false" autocomplete="off" />
+      <div class="hint">Maps to <code>summaryrecipients</code>. Comma- or semicolon-separated. Leave blank to disable sending.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="encryptBtn" type="button">Encrypt</button>
+      <button id="sampleBtn" class="secondary" type="button">Load sample</button>
+      <button id="clearBtn" class="secondary" type="button">Clear</button>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="card hidden" id="resultCard">
+    <h2>Result</h2>
+
+    <div class="block">
+      <div class="out-head">
+        <h3>Key used</h3>
+        <button class="secondary small" id="copyKeyBtn" type="button">Copy key</button>
+      </div>
+      <div class="keybox" id="outKey"></div>
+      <div class="note" id="keyNote"></div>
+    </div>
+
+    <div class="block">
+      <div class="out-head">
+        <h3>Entry for ENCRYPTED_DATASETS</h3>
+        <button class="secondary small" id="copySnippetBtn" type="button">Copy entry</button>
+      </div>
+      <pre class="out" id="outSnippet"></pre>
+    </div>
+
+    <div class="block">
+      <div class="out-head">
+        <h3>URL fragment</h3>
+        <button class="secondary small" id="copyFragmentBtn" type="button">Copy fragment</button>
+      </div>
+      <pre class="out" id="outFragment"></pre>
+    </div>
+
+    <div class="block">
+      <div class="out-head">
+        <h3>Payload (decrypted preview)</h3>
+      </div>
+      <pre class="out" id="outPayloadPreview"></pre>
+    </div>
+
+    <div class="note">
+      Append the fragment above to the generator page URL. Add <code>&amp;debug=1</code> to view the decrypted payload on that page.
+      Keep the key out of any place the encrypted blob is stored publicly — the key <em>is</em> the secret.
+    </div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+const $ = id => document.getElementById(id);
+
+const CRYPTO_OK = !!(window.crypto && window.crypto.subtle);
+
+/* ------------------------------------------------------------------ */
+/* Base64 / crypto — must stay identical to the generator page         */
+/* ------------------------------------------------------------------ */
+function bytesToB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function deriveRawKeyBytes(keyStr) {
+  if (!CRYPTO_OK) {
+    throw new Error('Web Crypto is unavailable. Open this page over https://, on localhost, or from a file:// path that the browser treats as secure.');
+  }
+  const s = String(keyStr == null ? '' : keyStr).trim();
+  if (/^[0-9a-fA-F]{32}$/.test(s)) {
+    const raw = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) raw[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+    return raw;
+  }
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return new Uint8Array(digest).slice(0, 16);
+}
+
+async function encryptText(plain, keyStr) {
+  const raw = await deriveRawKeyBytes(keyStr);
+  const key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain)
+  ));
+  const combined = new Uint8Array(iv.length + ct.length);
+  combined.set(iv, 0);
+  combined.set(ct, iv.length);
+  return 'v1.' + bytesToB64(combined);
+}
+
+async function decryptText(blob, keyStr) {
+  const s = String(blob == null ? '' : blob).trim();
+  if (!s.startsWith('v1.')) throw new Error('Unrecognized encrypted payload (expected a "v1." prefix).');
+  const raw = b64ToBytes(s.slice(3));
+  if (raw.length < 12 + 16) throw new Error('Encrypted payload is too short.');
+  const iv = raw.slice(0, 12);
+  const ciphertext = raw.slice(12);
+  const keyBytes = await deriveRawKeyBytes(keyStr);
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+  return new TextDecoder().decode(plain);
+}
+
+function generateHexKey() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  let s = '';
+  for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/* UI helpers                                                          */
+/* ------------------------------------------------------------------ */
+function clearMessages() { $('messages').innerHTML = ''; }
+
+function message(kind, text) {
+  const div = document.createElement('div');
+  div.className = `msg ${kind}`;
+  div.textContent = text;
+  $('messages').appendChild(div);
+}
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
+
+function wireCopy(btn, getText) {
+  btn.addEventListener('click', async () => {
+    const text = getText();
+    if (!text) return;
+    await copyToClipboard(text);
+
+    if (!btn.dataset.orig) btn.dataset.orig = btn.textContent;
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    btn.textContent = 'Copied!';
+    btn.disabled = true;
+
+    setTimeout(() => {
+      btn.textContent = btn.dataset.orig;
+      btn.disabled = false;
+    }, 1000);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Field IDs -> payload keys                                           */
+/* ------------------------------------------------------------------ */
+const FIELDS = [
+  { id: 'orrUrl',            key: 'orr_url' },
+  { id: 'hsUrl',             key: 'hs_url' },
+  { id: 'faUrl',             key: 'fa_url' },
+  { id: 'fullRecipients',    key: 'fullrecipients' },
+  { id: 'summaryRecipients', key: 'summaryrecipients' }
+];
+
+const SAMPLE = {
+  orrUrl: 'https://mstr.hilton.com/MicroStrategyLibrary/app/CD8ED9C9FA4AF517354B9DB2D4622106/7A61084748466EF1D3B897A7FDB3F7B0/W441F1D5B1EC34752A71A295B7B7BE7B1--K4A9B30962B45595C7801EC947316FF78',
+  hsUrl: 'https://login.pep.hilton.com/hk-reports/index.html#/ReportDetails/hotel-statistics',
+  faUrl: 'https://login.pep.hilton.com/hk-reports/index.html#/ReportDetails/final-audit',
+  fullRecipients: 'nightaudit@example.com',
+  summaryRecipients: 'manager@example.com'
+};
+
+function buildPayloadObject() {
+  const out = {};
+  for (const { id, key } of FIELDS) {
+    const raw = $(id).value.trim();
+    if (!raw) continue;
+    if (key.endsWith('recipients')) {
+      // Keep as a single normalized string.
+      const parts = raw.split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      if (parts.length) out[key] = parts.join(', ');
+    } else {
+      out[key] = raw;
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Main encrypt flow                                                   */
+/* ------------------------------------------------------------------ */
+let lastOutput = { key: '', snippet: '', fragment: '' };
+
+async function doEncrypt() {
+  clearMessages();
+  $('resultCard').classList.add('hidden');
+
+  const name = $('datasetName').value.trim();
+  let key = $('datasetKey').value.trim();
+
+  if (!name) { message('err', 'Enter a dataset name.'); return; }
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) {
+    message('err', 'Dataset names may only contain letters, digits, dots, underscores and hyphens.');
+    return;
+  }
+
+  const obj = buildPayloadObject();
+  if (Object.keys(obj).length === 0) {
+    message('err', 'Fill in at least one field (URL or recipients) before encrypting.');
+    return;
+  }
+
+  let keyWasGenerated = false;
+  if (!key) {
+    key = generateHexKey();
+    $('datasetKey').value = key;
+    keyWasGenerated = true;
+  }
+
+  const plain = JSON.stringify(obj, null, 2);
+
+  let blob;
+  try {
+    blob = await encryptText(plain, key);
+  } catch (e) {
+    message('err', 'Encryption failed: ' + (e && e.message ? e.message : e));
+    return;
+  }
+
+  // Round-trip verification using the same routine the generator uses.
+  let verified = false;
+  let verifyDetail = '';
+  try {
+    const back = await decryptText(blob, key);
+    verified = back === plain;
+    if (!verified) verifyDetail = ' (decrypted text did not match the input)';
+  } catch (e) {
+    verifyDetail = ' (' + (e && e.message ? e.message : e) + ')';
+  }
+
+  const fragment = '#dataset=' + encodeURIComponent(name) + '&key=' + encodeURIComponent(key);
+  const snippet = "  '" + name + "': '" + blob + "',";
+
+  lastOutput = { key, snippet, fragment };
+
+  $('outKey').textContent = key;
+  $('keyNote').textContent = keyWasGenerated
+    ? 'This key was auto-generated. Save it — it is not stored anywhere.'
+    : (/^[0-9a-fA-F]{32}$/.test(key)
+        ? 'Used directly as a 128-bit AES key.'
+        : 'Passphrase mode: SHA-256 truncated to 128 bits.');
+
+  $('outSnippet').textContent = snippet;
+  $('outFragment').textContent = fragment;
+  $('outPayloadPreview').textContent = plain;
+
+  $('resultCard').classList.remove('hidden');
+
+  if (verified) {
+    message('ok', 'Encrypted and verified — the payload decrypts back to the input with this key.');
+  } else {
+    message('err', 'Verification failed' + verifyDetail + '. Do not use this output.');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Wire up                                                             */
+/* ------------------------------------------------------------------ */
+$('encryptBtn').addEventListener('click', () => {
+  doEncrypt().catch(e => message('err', 'Unexpected error: ' + (e && e.message ? e.message : e)));
+});
+
+$('genKeyBtn').addEventListener('click', () => {
+  $('datasetKey').value = generateHexKey();
+  clearMessages();
+  message('ok', 'New 128-bit key generated and placed in the key field.');
+});
+
+$('sampleBtn').addEventListener('click', () => {
+  if (!$('datasetName').value.trim()) $('datasetName').value = 'main';
+  for (const [id, value] of Object.entries(SAMPLE)) $(id).value = value;
+  clearMessages();
+});
+
+$('clearBtn').addEventListener('click', () => {
+  $('datasetName').value = '';
+  $('datasetKey').value = '';
+  for (const { id } of FIELDS) $(id).value = '';
+  $('resultCard').classList.add('hidden');
+  clearMessages();
+});
+
+wireCopy($('copyKeyBtn'), () => lastOutput.key);
+wireCopy($('copySnippetBtn'), () => lastOutput.snippet);
+wireCopy($('copyFragmentBtn'), () => lastOutput.fragment);
+
+if (!CRYPTO_OK) {
+  message('err', 'Web Crypto is unavailable in this context. Open this page over https://, on localhost, or from a file:// path the browser treats as secure.');
+  $('encryptBtn').disabled = true;
+}
+</script>
+</body>
+</html>
